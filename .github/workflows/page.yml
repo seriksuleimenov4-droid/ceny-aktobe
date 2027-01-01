@@ -2,7 +2,7 @@ name: Обновить только страницу
 on:
   push:
     branches: [main]
-    paths: ['site/index.html', 'match.py', '.github/workflows/page.yml']
+    paths: ['site/index.html', 'site/our.json', 'match.py', '.github/workflows/page.yml']
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
 jobs:

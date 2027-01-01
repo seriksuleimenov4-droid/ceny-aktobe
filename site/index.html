@@ -21,7 +21,7 @@ header .in{display:flex;align-items:center;gap:14px}
 header h1{font-size:22px;white-space:nowrap}
 #q{flex:1;height:46px;border:0;border-radius:10px;background:#fff;color:#191813;padding:0 14px}
 nav{position:fixed;inset:auto 0 0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav a{flex:1;text-align:center;text-decoration:none;padding:9px 2px 10px;font-size:13px;font-weight:500;color:var(--soft);position:relative}
+nav a{flex:1 1 auto;text-align:center;text-decoration:none;padding:9px 2px 10px;font-size:13px;font-weight:500;color:var(--soft);position:relative}
 nav svg{display:block;margin:0 auto 3px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 nav a[aria-current]{color:var(--ink);font-weight:700}
 #badge{position:absolute;top:4px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:10px;min-width:20px;padding:1px 5px;font-size:12px;font-weight:700}
@@ -64,10 +64,12 @@ dialog{border:0;padding:0;border-radius:16px;width:min(560px,calc(100vw - 24px))
 .acts{display:flex;flex-wrap:wrap;gap:10px}.acts>*{height:46px;padding:0 18px;border-radius:10px;border:1px solid var(--soft);display:flex;align-items:center;text-decoration:none;font-weight:500}
 footer{margin-top:34px;padding-block:18px;border-top:1px solid var(--line);font-size:14px;color:var(--soft)}footer p{margin:0 0 6px;max-width:80ch}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:10px;font-weight:500;z-index:9;white-space:nowrap}
+.sim{display:block;width:100%;font-size:13px;line-height:1.3;color:var(--soft);margin-top:5px;padding-inline:6px}
 </style></head><body>
 <header><div class="in"><h1>Цены в Актобе</h1><input id="q" type="search" placeholder="Найти товар в трёх магазинах" aria-label="Поиск товара" autocomplete="off"></div></header>
 <nav aria-label="Разделы сайта">
 <a href="#home"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg>Главная</a>
+<a href="#our"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>Наши</a>
 <a href="#compare"><svg viewBox="0 0 24 24"><path d="M12 4v16M5 8h14M5 8l-3 7h6zM19 8l-3 7h6z"/></svg>Разница цен</a>
 <a href="#sale"><svg viewBox="0 0 24 24"><path d="m6 18 12-12"/><circle cx="7.5" cy="7.5" r="2.5"/><circle cx="16.5" cy="16.5" r="2.5"/></svg>Скидки</a>
 <a href="#cart"><svg viewBox="0 0 24 24"><path d="M3 5h3l2 10h10l2-7H7"/><circle cx="9.5" cy="19" r="1.3"/><circle cx="16.5" cy="19" r="1.3"/></svg>Корзина<span id="badge" hidden></span></a></nav>
@@ -102,15 +104,15 @@ let IM={};const b64=t=>btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+
 const pic=x=>{const v=(IM[x.s]||{})[x.id];if(!v)return'';if(v.startsWith('https://'))return v;if(x.s==='anvar'){const[k,p]=v.split('|');return'https://media.shop.anvar.kz/'+k+'/300x300/'+b64('https://backend.shop.anvar.kz/public/product/preview/imported/'+p)+'.jpg'}return(x.s==='dina'?'https://backend.dinamarket.kz/public/':'https://resources.cdn-kaspi.kz/img/m/p/')+v};
 const ST=[['Картофель',/картофел/,'кг',/фри|пюре|чипс|заморож|сушен/],['Лук репчатый',/лук .*(репч|весов)|лук репчатый/,'кг',/красн|зелен|сушен|жарен/],['Морковь',/морков/,'кг',/корейск|сушен|мини/],['Капуста белокочанная',/капуста/,'кг',/пекин|броккол|цветн|красн|квашен|морск|брюссел|кольраб|савой/],['Помидоры',/помидор|томаты/,'кг',/черри|сушен|вялен|соб|паста|консерв/],['Огурцы',/огурц/,'кг',/марин|солен|консерв/],['Бананы',/банан/,'кг',/сушен|чипс/],['Яблоки',/яблок/,'кг',/сушен|сок/],['Сахар, 1 кг',/сахар.*(песок|бел)|сахар-песок/,'*',/ванил|трост|пудр|рафинад|\b[2-9] ?кг|\b(5|10|25|50) ?кг|\d{3} ?г/],['Мука, 2 кг',/мука.*\b2 ?кг/,'*',/рисов|кукуруз|ржан/],['Масло подсолнечное, 1 л',/подсол.*\b1[.,]?0? ?л|масло.*подсол.*\b1 ?л/,'*',/олив/],['Молоко, 0,8–1 л',/^молоко.*(\b1 ?л|\b9\d\d ?(г|мл)|\b8\d\d ?(г|мл)|0[.,][89]\d* ?л)/,'*',/сгущ|сух|кокос|овсян|миндал|соев|коктей|козь/]];
 document.addEventListener('error',e=>{if(e.target.tagName==='IMG')e.target.remove()},true);
-const url=o=>esc(SH[o.s][1]+encodeURIComponent(o.id)+(o.s==='magnum'?'/?c=151010000':''));
+const url=o=>o.at?esc('https://kaspi.kz/shop/search/?text='+encodeURIComponent(o.n.replace(/,.*$/,''))):esc(SH[o.s][1]+encodeURIComponent(o.id)+(o.s==='magnum'?'/?c=151010000':''));
 // Товар = одна карточка с предложениями разных магазинов
-let P=[],K={},docs={},M=[],shops=new Set(SK),sort='pc',onlySale=false,lim=48;
+let P=[],K={},docs={},M=[],OUR=null,U=[],pickShop='',shops=new Set(SK),sort='pc',onlySale=false,lim=48;
 let cart={};try{cart=JSON.parse(localStorage.getItem('cart'))||{}}catch(e){}
 const keep=()=>{try{localStorage.setItem('cart',JSON.stringify(cart))}catch(e){}};
 const tidy=n=>n.replace(/\s*(Россия|Казахстан|Беларусь|Турция)?\s*(упак|кор|пак|фин)?\.?\s*\b1\/\d+\s*$/,'').replace(/\s*\/\s?\d+\s*$/,'').trim()||n;
-const mk=(s,r)=>{const[id,n0,p,o,u,c,pv]=r,n=tidy(n0);return{s,id,n,p,o:o>p?o:0,pc:o>p?Math.round((1-p/o)*100):0,u:u||'шт',g:grp(c,n),pv:pv||0,c}};
+const mk=(s,r)=>{const[id,n0,p,o,u,c,pv]=r,n=tidy(n0);return{s,id,n,n0,p,o:o>p?o:0,pc:o>p?Math.round((1-p/o)*100):0,u:u||'шт',g:grp(c,n),pv:pv||0,c}};
 const prod=(of,n)=>{of.sort((a,b)=>a.p-b.p);const b=of[0],nm=of.find(o=>o.s==='anvar')||b;return{k:b.s+':'+b.id,of,n:n||nm.n,g:nm.g,p:b.p,u:b.u,pc:b.pc,o:b.o,d:of.length>1?of[of.length-1].p-b.p:0,l:(of.map(o=>o.n+' '+(o.c||'')).join(' ')+' '+(n||'')).toLowerCase().replace(/ё/g,'е')}};
-const main=p=>p.of.find(o=>pic(o))||p.of[0];
+const main=p=>p.of.find(o=>pic(o))||(p.sim||[]).find(o=>pic(o))||p.of[0];
 function build(){
  P=[];K={};const I={},t=[];
  for(const s of SK){const d=docs[s];if(!d)continue;t.push(SH[s][0]+': '+d.items.length.toLocaleString('ru-RU')+' товаров, обновлено '+new Date(d.updatedAt).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}));for(const r of d.items)if(r[2]>=15)I[s+':'+r[0]]=mk(s,r)}
@@ -120,22 +122,37 @@ function build(){
  for(const[n,re,u,no]of ST){const of=SK.map(s=>all.filter(x=>{const l=(x.n+' '+(x.c||'')).toLowerCase().replace(/ё/g,'е');return x.s===s&&re.test(l)&&!no.test(l)&&(u==='*'||x.u===u)&&!/Заморозка|Консервы|Снеки|Готовая|Сладости|Не прод|Детское/.test(x.g)&&!/отварн|п\/ф|нарезк| сп$|салат|очищ|гриль|печен/.test(l)}).sort((a,b)=>a.p-b.p)[0]).filter(Boolean);if(of.length>1){const p=prod(of,n);p.k='st:'+n;p.st=1;P.push(p);K[p.k]=p}}
  for(const m of M){const of=m.map((id,i)=>id&&I[SK[i]+':'+id]).filter(Boolean);if(of.length>1){of.forEach(o=>used.add(o.s+':'+o.id));add(prod(of))}}
  for(const o of all)if(!used.has(o.s+':'+o.id))add(prod([o]));
- route();
+ our(all);route();
+}
+// Семейный список: правила поиска лежат в our.json
+function our(all){
+ U=[];if(!OUR)return;const by={};for(const s of SK)by[s]=all.filter(o=>o.s===s).map(o=>[o.n0.toLowerCase().replace(/ё/g,'е'),o]);
+ OUR.items.forEach((r,i)=>{const of=[],sim=[];SK.forEach((s,j)=>{const find=q=>{if(!q)return;const re=new RegExp(q);return by[s].filter(x=>(s==='magnum'||(x[1].u==='кг')===(r.u==='кг'))&&re.test(x[0])).map(x=>x[1]).sort((a,b)=>a.p-b.p)[0]};
+  let o=find(r.e[j]);if(!o&&s==='magnum')o={s,id:'',n:r.n,n0:r.n,p:r.p,o:0,pc:0,u:r.u,g:'',c:'',pv:0,at:OUR.from};
+  if(o)of.push(o);else{const x=find(r.x[j]);if(x)sim.push(x)}});
+  const p=prod(of,r.n);p.k='our:'+r.n;p.our=1;p.sim=sim;p.q0=r.q;p.u=r.u;p.h=r.h;p.i=i;U.push(p);K[p.k]=p});
 }
 const ph=(o,b='')=>{const u=o&&pic(o);return`<span class="ph">${u?`<img src="${esc(u)}" alt="" loading="lazy" decoding="async">`:''}${b}</span>`};
 const num=q=>String(q).replace('.',','),step=p=>p.u==='кг'?.5:1;
 const qt=p=>{const c=cart[p.k];return c?`<div class="qt"><button data-m="${esc(p.k)}" aria-label="Меньше">−</button><span>${num(c.q)} ${esc(p.u)}</span><button data-a="${esc(p.k)}" aria-label="Больше">+</button></div>`:`<button class="add" data-a="${esc(p.k)}">В корзину</button>`};
-const card=p=>{const many=p.of.length>1,b=p.of[0];return`<article class="card" data-c="${esc(p.k)}"><button class="open" data-o="${esc(p.k)}">${ph(main(p),p.pc?`<span class="off">−${p.pc}%</span>`:'')}<span class="pr">${f(p.p)} <small>за ${esc(p.u)}</small></span>${b.o?`<s>${f(b.o)}</s>`:''}<span class="nm">${esc(p.n)}</span><span class="of">${p.of.map((o,i)=>`<span class="${many&&!i&&p.d?'best':''}"><i class="${o.s}">${SH[o.s][0]}</i>${many?f(o.p):''}</span>`).join('')}</span>${p.d?`<span class="df">Разница ${f(p.d)}</span>`:''}</button>${qt(p)}</article>`};
+const card=p=>{const many=p.of.length>1,b=p.of[0];return`<article class="card" data-c="${esc(p.k)}"><button class="open" data-o="${esc(p.k)}">${ph(main(p),p.pc?`<span class="off">−${p.pc}%</span>`:'')}<span class="pr">${f(p.p)} <small>за ${esc(p.u)}</small></span>${b.o?`<s>${f(b.o)}</s>`:''}<span class="nm">${esc(p.n)}</span><span class="of">${p.of.map((o,i)=>`<span class="${many&&!i&&p.d?'best':''}"><i class="${o.s}">${SH[o.s][0]}</i>${many?f(o.p):''}</span>`).join('')}</span>${p.d?`<span class="df">Разница ${f(p.d)}</span>`:''}${(p.sim||[]).map(o=>`<span class="sim">Похожий, ${SH[o.s][0]}: ${f(o.p)}</span>`).join('')}${p.our&&p.of.some(o=>o.at)?`<span class="sim">Цена Магнума на ${esc(OUR.from)}</span>`:''}</button>${qt(p)}</article>`};
 const food=p=>!NF.has(p.g);
 const shelf=(t,h,a,note='')=>a.length?`<section><div class="hd"><h2>${t}</h2>${h?`<a href="${h}">Все</a>`:''}</div>${note?`<p class="note">${note}</p>`:''}<div class="shelf">${a.map(card).join('')}</div></section>`:'';
 const slug=g=>'cat-'+encodeURIComponent(g),uniq=a=>{const s={};return a.filter(p=>{const k=p.n.slice(0,11);return s[k]?0:s[k]=1})};
 const bySale=(a,b)=>b.pc-a.pc||b.d-a.d||a.p-b.p,rel=p=>p.d/p.of[p.of.length-1].p;
 const PICK={'Молочное и яйца':/молоко/i,'Овощи и фрукты':/банан|помидор/i,'Мясо и колбаса':/колбаса/i,'Хлеб и выпечка':/хлеб|батон/i,'Напитки':/сок|лимонад/i,'Чай и кофе':/кофе/i,'Сладости':/шоколад/i,'Крупы, мука, сахар':/макарон/i,'Заморозка':/пельмен/i,'Рыба':/сельд|лосос|рыба/i,'Не продукты':/порош|мыло/i,'Консервы':/горошек|кукуруз/i};
+const at=(p,s)=>p.of.find(o=>o.s===s),saved=p=>{const m=at(p,'magnum');return m?(m.p-p.p)*p.q0:0};
+function ourView(){
+ if(!U.length)return'<section><h2>Наши продукты</h2><p>Список не загрузился. Обновите страницу.</p></section>';
+ const S=(a,g)=>a.reduce((t,p)=>t+g(p)*p.q0,0),min=S(U,p=>p.p),mag=S(U,p=>at(p,'magnum').p),T=SK.map(s=>{const a=U.filter(p=>at(p,s));return{s,n:a.length,t:S(a,p=>at(p,s).p),m:S(a,p=>at(p,'magnum').p),w:U.filter(p=>p.of[0].s===s&&(p.d||p.of.length===1)).length}});
+ const L=U.filter(p=>!pickShop||p.of[0].s===pickShop&&(p.d||p.of.length===1)).sort((a,b)=>!!a.h-!!b.h||a.i-b.i);
+ return`<section><div class="hd"><h2>Наши продукты</h2><span>${U.length}</span></div><div class="sum"><p>Весь список, если брать каждый товар где дешевле</p><div class="pr">${f(min)}</div><p>Всё в Магнуме: ${f(mag)}. <b style="color:var(--go)">Выгода ${f(mag-min)}</b></p>${T.filter(x=>x.s!=='magnum').map(x=>`<p>${SH[x.s][0]}: есть ${x.n} из ${U.length} на ${f(x.t)}, в Магнуме они же ${f(x.m)}</p>`).join('')}<button class="add" data-allour>Добавить весь список в корзину</button><p class="note" style="margin:10px 0 0">Без учёта доставки. Считаются только такие же товары, похожие указаны отдельно.</p></div><div class="ctl"><button data-pk="" aria-pressed="${!pickShop}">Все</button>${T.map(x=>`<button data-pk="${x.s}" aria-pressed="${pickShop===x.s}">Брать в ${SH[x.s][2]}: ${x.w}</button>`).join('')}</div><div class="grid">${L.map(card).join('')}</div></section>`;
+}
 function home(){
  const gs={};for(const p of P)(gs[p.g]??=[]).push(p);
  const names=Object.keys(gs).filter(g=>g!=='Другое').sort((a,b)=>NF.has(a)-NF.has(b)||gs[b].length-gs[a].length);
  const cmp=P.filter(p=>p.of.length>1&&p.d&&!p.st&&food(p)).sort((a,b)=>b.of.length-a.of.length||rel(b)-rel(a));
- return`<section><div class="hd"><h2>Разделы</h2></div><div class="cats">${names.map(g=>{const re=PICK[g],x=(re&&gs[g].find(p=>re.test(p.n)&&p.of.some(pic)))||gs[g].find(p=>p.of.some(pic));return`<a href="#${slug(g)}">${ph(x&&main(x))}${esc(g)}</a>`}).join('')}</div></section>`
+ return shelf('Наши продукты','#our',U.filter(p=>!p.h&&p.d).sort((a,b)=>saved(b)-saved(a)).slice(0,14),'Постоянный список, сверху самая большая выгода.')+`<section><div class="hd"><h2>Разделы</h2></div><div class="cats">${names.map(g=>{const re=PICK[g],x=(re&&gs[g].find(p=>re.test(p.n)&&p.of.some(pic)))||gs[g].find(p=>p.of.some(pic));return`<a href="#${slug(g)}">${ph(x&&main(x))}${esc(g)}</a>`}).join('')}</div></section>`
  +shelf('Основные продукты','',P.filter(p=>p.st),'Самый дешёвый вариант в каждом магазине. Сорт и марка могут отличаться.')
  +shelf('Где большая разница цен','#compare',cmp.slice(0,14),'Один и тот же товар в разных магазинах.')
  +shelf('Самые большие скидки','#sale',uniq(P.filter(p=>p.pc&&food(p)).sort(bySale)).slice(0,14))
@@ -166,6 +183,7 @@ function route(top){
  else if(h==='compare')v=listing('Разница цен',P.filter(p=>p.of.length>1&&p.d&&!p.st),'Один и тот же товар в разных магазинах: где дешевле и на сколько.',['rel','diff','cheap','name']);
  else if(h==='sale')v=listing('Скидки',P.filter(p=>p.pc&&food(p)),'',['pc','cheap','dear','name']);
  else if(h==='cart')v=cartView();
+ else if(h==='our')v=ourView();
  else if(h.startsWith('cat-')){const g=decodeURIComponent(h.slice(4));v=listing(esc(g),P.filter(p=>p.g===g),'',['pc','rel','cheap','dear','name'])}
  else v=home();
  $('app').innerHTML=v;const n=Object.keys(cart).length;$('badge').hidden=!n;$('badge').textContent=n;
@@ -173,11 +191,11 @@ function route(top){
  if(top)scrollTo(0,0);
 }
 function sheet(k){const p=K[k];if(!p)return;const m=p.p;
- $('sh').innerHTML=`${ph(main(p))}<h2>${esc(p.n)}</h2>${p.st?'<p class="note" style="margin:6px 0 0">Самый дешёвый вариант в каждом магазине, сорт может отличаться.</p>':''}${p.of.map((o,i)=>`<div class="o${p.of.length>1&&!i?' best':''}"><b class="${o.s}">${SH[o.s][0]}</b><span class="pr">${f(o.p)} <small>за ${esc(o.u)}</small></span><span class="t" style="grid-column:1/-1">${esc(o.n)}</span><span class="r" style="grid-column:1/-1;text-align:left">${o.o?`<s>${f(o.o)}</s> `:''}${i&&o.p>m?'дороже на '+f(o.p-m):p.of.length>1&&!i&&p.d?'<b style="font-size:14px">дешевле всего</b>':''}</span><div class="bt"><button class="add" data-pick="${o.s}" data-k="${esc(p.k)}">${cart[p.k]&&chosen(p,cart[p.k])===o?'В корзине ✓':'В корзину'}</button><a href="${url(o)}" target="_blank" rel="noopener">Заказать</a></div></div>`).join('')}`;
+ $('sh').innerHTML=`${ph(main(p))}<h2>${esc(p.n)}</h2>${p.st?'<p class="note" style="margin:6px 0 0">Самый дешёвый вариант в каждом магазине, сорт может отличаться.</p>':''}${p.of.map((o,i)=>`<div class="o${p.of.length>1&&!i?' best':''}"><b class="${o.s}">${SH[o.s][0]}</b><span class="pr">${f(o.p)} <small>за ${esc(o.u)}</small></span><span class="t" style="grid-column:1/-1">${esc(o.n)}${o.at?', цена на '+esc(o.at):''}</span><span class="r" style="grid-column:1/-1;text-align:left">${o.o?`<s>${f(o.o)}</s> `:''}${i&&o.p>m?'дороже на '+f(o.p-m):p.of.length>1&&!i&&p.d?'<b style="font-size:14px">дешевле всего</b>':''}</span><div class="bt"><button class="add" data-pick="${o.s}" data-k="${esc(p.k)}">${cart[p.k]&&chosen(p,cart[p.k])===o?'В корзине ✓':'В корзину'}</button><a href="${url(o)}" target="_blank" rel="noopener">Заказать</a></div></div>`).join('')}${(p.sim||[]).length?`<h2 style="font-size:17px;margin-top:18px">Похожие, но другой марки или веса</h2>${p.sim.map(o=>`<div class="o"><b class="${o.s}">${SH[o.s][0]}</b><span class="pr">${f(o.p)} <small>за ${esc(o.u)}</small></span><span class="t" style="grid-column:1/-1">${esc(o.n)}</span><div class="bt"><button class="add" data-a="${esc(o.s+':'+o.id)}">В корзину</button><a href="${url(o)}" target="_blank" rel="noopener">Заказать</a></div></div>`).join('')}`:''}`;
  if(!$('dlg').open)$('dlg').showModal();
 }
 let tt;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,1800)};
-const put=(k,d,s)=>{const p=K[k];if(!p)return;const c=cart[p.k];if(!c){if(d>0){cart[p.k]={q:1,s:s||p.of[0].s,n:p.n};toast('Добавлено в корзину')}}else{c.q=Math.round((c.q+d*step(p))*10)/10;c.ok=0;if(s)c.s=s;if(c.q<=0)delete cart[p.k]}keep();
+const put=(k,d,s)=>{const p=K[k];if(!p)return;const c=cart[p.k];if(!c){if(d>0){cart[p.k]={q:p.q0||1,s:s||p.of[0].s,n:p.n};toast('Добавлено в корзину')}}else{c.q=Math.round((c.q+d*step(p))*10)/10;c.ok=0;if(s)c.s=s;if(c.q<=0)delete cart[p.k]}keep();
  if(location.hash==='#cart'&&!$('q').value)return route();
  document.querySelectorAll('[data-c]').forEach(e=>{if(e.dataset.c===p.k)e.lastElementChild.outerHTML=qt(p)});const n=Object.keys(cart).length;$('badge').hidden=!n;$('badge').textContent=n};
 document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b)return;const d=b.dataset;
@@ -185,6 +203,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b
  else if(d.pick){const c=cart[d.k];if(c){c.s=d.pick;c.ok=0;keep();toast('Магазин выбран');if(location.hash==='#cart')route()}else put(d.k,1,d.pick);sheet(d.k)}
  else if(d.s){shops.has(d.s)?shops.delete(d.s):shops.add(d.s);if(!shops.size)shops=new Set(SK);lim=48;route()}
  else if('sale'in d){onlySale=!onlySale;lim=48;route()}else if('more'in d){lim+=48;route()}
+ else if('pk'in d){pickShop=d.pk;route()}
+ else if('allour'in d){let n=0;for(const p of U)if(!cart[p.k]){cart[p.k]={q:p.q0,s:p.of[0].s,n:p.n};n++}keep();location.hash='#cart';toast(n?'Добавлено товаров: '+n:'Весь список уже в корзине')}
  else if('clear'in d){const was=cart;cart={};keep();route();toast('Корзина очищена')}
  else if('best'in d){for(const k in cart)if(K[k])cart[k].s=K[k].of[0].s;keep();route()}
  else if(d.del){delete cart[d.del];keep();route()}
@@ -196,7 +216,7 @@ document.addEventListener('change',e=>{if(e.target.id==='sort'){sort=e.target.va
 let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{lim=48;route(1)},200)});
 addEventListener('hashchange',()=>{$('q').value='';lim=48;onlySale=false;if($('dlg').open)$('dlg').close();route(1)});
 const get=n=>fetch('data/'+n+'.json',{cache:'no-cache'}).then(x=>x.ok?x.json():null).catch(()=>null);let key='';
-const load=async()=>{const[m,...r]=await Promise.all([get('match'),...SK.map(get)]);const d={};r.forEach(x=>{if(x)d[x.store]=x});const k=JSON.stringify(Object.values(d).map(x=>x.updatedAt));if(!k||k==='[]'){if(!P.length)$('app').innerHTML='<section><p>Не удалось загрузить цены. Проверьте интернет и обновите страницу.</p></section>';return}if(k===key)return;const first=!key;key=k;docs=d;M=m||[];if(first)build();await Promise.all(SK.map(s=>get('img-'+s).then(j=>{if(j)IM[s]=j})));if(!$('dlg').open)build()};
+const load=async()=>{const[m,ou,...r]=await Promise.all([get('match'),fetch('our.json',{cache:'no-cache'}).then(x=>x.ok?x.json():null).catch(()=>null),...SK.map(get)]);if(ou)OUR=ou;const d={};r.forEach(x=>{if(x)d[x.store]=x});const k=JSON.stringify(Object.values(d).map(x=>x.updatedAt));if(!k||k==='[]'){if(!P.length)$('app').innerHTML='<section><p>Не удалось загрузить цены. Проверьте интернет и обновите страницу.</p></section>';return}if(k===key)return;const first=!key;key=k;docs=d;M=m||[];if(first)build();await Promise.all(SK.map(s=>get('img-'+s).then(j=>{if(j)IM[s]=j})));if(!$('dlg').open)build()};
 load();setInterval(load,600000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script></body></html>

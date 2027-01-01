@@ -1,5 +1,5 @@
 """Сбор цен: python collect.py auto   (или имена магазинов: anvar dina magnum)
-auto: Анвар и Дина всегда, Магнум раз в день в часы, которые просит Kaspi (4:00–8:45 UTC).
+auto: Анвар и Дина всегда, Магнум дважды в день в часы, которые просит Kaspi (4:00–8:45 UTC).
 Пишет site/data/<магазин>.json. Если собрано слишком мало, старый файл остаётся."""
 import base64, datetime, json, os, re, pathlib, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
@@ -139,6 +139,12 @@ def main(shops, prepare=None):
                                 pages[shop].wait_for_selector('a[class*="bottom-link"]', timeout=45000)
                             pages[shop].evaluate((ROOT / script).read_text('utf-8'))
                             continue
+                        f = DATA / f'{shop}.json'
+                        had = len(json.loads(f.read_text('utf-8'))['items']) if f.exists() else 0
+                        if done is not True and n < had * .9:
+                            log(shop, f'сбор прерван, было {had}: старые цены оставлены')
+                            left.discard(shop)
+                            continue
                         rows[shop] = pages[shop].evaluate('() => [...__m.values()]')
                         left.discard(shop)
                 except Exception as e:
@@ -168,7 +174,7 @@ def output(key, value):
 def pick(args, hour):
     if 'auto' not in args:
         return [s for s in args if s in SHOPS] or list(SHOPS)
-    return ['anvar', 'dina'] + (['magnum'] if 4 <= hour < 8 and age_hours('magnum') > 20 else [])
+    return ['anvar', 'dina'] + (['magnum'] if 4 <= hour < 8 and age_hours('magnum') >= 2 else [])
 
 
 if __name__ == '__main__':

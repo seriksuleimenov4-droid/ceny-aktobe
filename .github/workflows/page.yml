@@ -1,0 +1,21 @@
+name: Обновить только страницу
+on:
+  push:
+    branches: [main]
+    paths: ['site/index.html', '.github/workflows/page.yml']
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+jobs:
+  page:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Взять с сайта последние цены
+        run: |
+          for s in anvar dina magnum; do
+            curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data/$s.json" -o new.json && python3 -m json.tool new.json /dev/null && mv new.json site/data/$s.json || echo "$s: на сайте ещё нет"
+          done
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - uses: actions/deploy-pages@v4

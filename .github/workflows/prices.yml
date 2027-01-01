@@ -10,9 +10,6 @@ on:
         default: anvar dina
         type: choice
         options: [anvar dina, anvar dina magnum]
-  push:
-    branches: [main]
-    paths: ['site/index.html']
 permissions:
   contents: write
   pages: write

@@ -67,7 +67,7 @@ def save_pictures(shop, rows):
     f = DATA / f'img-{shop}.json'
     was = json.loads(f.read_text('utf-8')) if f.exists() else {}
     now = {r[0]: short(shop, r[6]) if len(r) > 6 and r[6] else was.get(r[0], '') for r in rows}
-    now = {k: v for k, v in now.items() if v}
+    now = {k: v for k, v in now.items() if v and 'marketing-label' not in v and '/600xauto/' not in v}  # рекламные наклейки не фото
     f.write_text(json.dumps(now, ensure_ascii=False, separators=(',', ':')), 'utf-8')
     log(shop, f'фото: {len(now)} из {len(rows)}, {f.stat().st_size // 1024} КБ')
 

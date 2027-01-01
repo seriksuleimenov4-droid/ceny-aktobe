@@ -83,7 +83,7 @@ def main(shops, prepare=None):
             except Exception as e:
                 log(shop, 'не открылся:', str(e).splitlines()[0])
         start, left = time.time(), set(pages)
-        rows = {}
+        rows, again = {}, set()
         while left:
             for shop in sorted(left):
                 try:
@@ -91,6 +91,15 @@ def main(shops, prepare=None):
                     n, done = pages[shop].evaluate('() => [__m.size, __st.done]')
                     if done or time.time() - start > LIMIT:
                         log(shop, 'закончил:', done, 'товаров', n)
+                        if n < SHOPS[shop][2] and shop not in again and done is True and time.time() - start < LIMIT / 2:
+                            again.add(shop)          # собралось подозрительно мало: одна повторная попытка
+                            log(shop, 'повторяю сбор')
+                            url, script, _ = SHOPS[shop]
+                            pages[shop].goto(url, wait_until='domcontentloaded', timeout=60000)
+                            if script == 'hive.js':
+                                pages[shop].wait_for_selector('a[class*="bottom-link"]', timeout=45000)
+                            pages[shop].evaluate((ROOT / script).read_text('utf-8'))
+                            continue
                         rows[shop] = pages[shop].evaluate('() => [...__m.values()]')
                         left.discard(shop)
                 except Exception as e:

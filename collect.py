@@ -3,6 +3,7 @@ auto: Анвар и Дина всегда, Магнум раз в день в ч
 Пишет site/data/<магазин>.json. Если собрано слишком мало, старый файл остаётся."""
 import base64, datetime, json, os, re, pathlib, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
+import match
 
 ROOT = pathlib.Path(__file__).parent
 DATA = ROOT / 'site' / 'data'
@@ -73,7 +74,7 @@ def save_pictures(shop, rows):
 
 
 def save(shop, rows, minimum):
-    rows = [r for r in rows if r[1] and r[2]]
+    rows = [r for r in rows if r[1] and r[2] and r[2] >= 15]   # 1–8 ₸ магазин ставит товарам, которых нет
     if len(rows) < minimum:
         log(shop, f'собрано {len(rows)}, нужно хотя бы {minimum}: старые цены оставлены')
         return False
@@ -177,6 +178,7 @@ if __name__ == '__main__':
     pull_live()
     wanted = pick(sys.argv[1:], today.hour)
     got = main(wanted)
+    match.build()
     log(f'обновлено магазинов: {got} из {len(wanted)}')
     # Магазин молчит слишком долго: нужно вмешательство человека
     output('stale', ' '.join(s for s in SHOPS if age_hours(s) > (54 if s == 'magnum' else 12)))

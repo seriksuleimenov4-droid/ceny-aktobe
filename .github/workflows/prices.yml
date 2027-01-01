@@ -1,0 +1,55 @@
+name: Обновить цены
+on:
+  schedule:
+    - cron: '17 1,9,13,17 * * *'   # Анвар и Дина: 6:17, 14:17, 18:17, 22:17 по Актобе
+    - cron: '23 4 * * *'           # все три магазина: 9:23 по Актобе (Kaspi просит заходить с 4:00 до 8:45 UTC)
+  workflow_dispatch:
+    inputs:
+      shops:
+        description: Какие магазины обновить
+        default: anvar dina
+        type: choice
+        options: [anvar dina, anvar dina magnum]
+  push:
+    branches: [main]
+    paths: ['site/index.html']
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: prices
+  cancel-in-progress: false
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pages
+        uses: actions/configure-pages@v5
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install playwright==1.49.1 && playwright install --with-deps chromium
+      - id: collect
+        continue-on-error: true
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          SHOPS: ${{ github.event_name == 'schedule' && (github.event.schedule == '23 4 * * *' && 'anvar dina magnum' || 'anvar dina') || inputs.shops || 'anvar dina' }}
+        run: python collect.py $SHOPS
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Сохранить цены за день (история)
+        if: steps.collect.outcome == 'success' && github.event.schedule == '23 4 * * *'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/data && (git diff --cached --quiet || (git commit -m "Цены за $(date -u +%F)" && git pull --rebase && git push))
+      - name: Отметить неудачный сбор
+        if: steps.collect.outcome != 'success'
+        run: echo "::error::Цены не собрались, на сайте остались прежние" && exit 1

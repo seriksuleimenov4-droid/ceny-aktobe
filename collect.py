@@ -1,0 +1,103 @@
+"""Сбор цен: python collect.py anvar dina magnum
+Пишет site/data/<магазин>.json. Если собрано слишком мало, старый файл остаётся."""
+import datetime, json, os, pathlib, sys, time, urllib.request
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).parent
+DATA = ROOT / 'site' / 'data'
+SHOPS = {  # адрес, скрипт, минимум товаров для записи
+    'anvar': ('https://shop.anvar.kz/ru/catalog/sale-products', 'hive.js', 1250),
+    'dina': ('https://dinamarket.kz/ru/catalog/sale-products', 'hive.js', 1750),
+    'magnum': ('https://kaspi.kz/shop/aktobe/c/food/', 'kaspi.js', 750),
+}
+LIMIT = int(os.environ.get('LIMIT_MIN', '75')) * 60
+SITE = os.environ.get('SITE_URL', '').rstrip('/')
+
+
+def log(*a):
+    print(time.strftime('%H:%M:%S'), *a, flush=True)
+
+
+def pull_live():
+    """Берём то, что сейчас на сайте: там данные новее, чем в репозитории."""
+    for shop in SHOPS:
+        if not SITE:
+            return
+        try:
+            with urllib.request.urlopen(f'{SITE}/data/{shop}.json', timeout=30) as r:
+                d = json.load(r)
+            f = DATA / f'{shop}.json'
+            old = json.loads(f.read_text('utf-8')) if f.exists() else {'updatedAt': ''}
+            if d['updatedAt'] > old['updatedAt']:
+                f.write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')), 'utf-8')
+        except Exception as e:
+            log(shop, 'на сайте данных пока нет:', e)
+
+
+def save(shop, rows, minimum):
+    rows = [r for r in rows if r[1] and r[2]]
+    if len(rows) < minimum:
+        log(shop, f'собрано {len(rows)}, нужно хотя бы {minimum}: старые цены оставлены')
+        return False
+    f = DATA / f'{shop}.json'
+    prev = {r[0]: r[2] for r in json.loads(f.read_text('utf-8'))['items']} if f.exists() else {}
+    items = []
+    for slug, name, price, old, unit, cat in rows:
+        row = [slug, name, price, old if old and old > price else 0, unit, cat or '']
+        if prev.get(slug) and prev[slug] != price:
+            row.append(prev[slug])
+        items.append(row)
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    f.write_text(json.dumps({'store': shop, 'updatedAt': now, 'items': items}, ensure_ascii=False, separators=(',', ':')), 'utf-8')
+    log(shop, f'записано {len(items)}, со скидкой {sum(i[3] > 0 for i in items)}')
+    return True
+
+
+def main(shops, prepare=None):
+    DATA.mkdir(parents=True, exist_ok=True)
+    pull_live()
+    good = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        pages = {}
+        for shop in shops:
+            url, script, _ = SHOPS[shop]
+            page = browser.new_context(locale='ru-RU', timezone_id='Asia/Aqtobe', viewport={'width': 1280, 'height': 900}).new_page()
+            if prepare:
+                prepare(page)
+            try:
+                r = page.goto(url, wait_until='domcontentloaded', timeout=60000)
+                log(shop, 'ответ сайта', r.status if r else '?')
+                if r and r.status >= 400:
+                    continue
+                if script == 'hive.js':
+                    page.wait_for_selector('a[class*="bottom-link"]', timeout=45000)
+                page.evaluate((ROOT / script).read_text('utf-8'))
+                pages[shop] = page
+            except Exception as e:
+                log(shop, 'не открылся:', str(e).splitlines()[0])
+        start, left = time.time(), set(pages)
+        rows = {}
+        while left:
+            for shop in sorted(left):
+                try:
+                    pages[shop].wait_for_timeout(100 if prepare else 5000)
+                    n, done = pages[shop].evaluate('() => [__m.size, __st.done]')
+                    if done or time.time() - start > LIMIT:
+                        log(shop, 'закончил:', done, 'товаров', n)
+                        rows[shop] = pages[shop].evaluate('() => [...__m.values()]')
+                        left.discard(shop)
+                except Exception as e:
+                    log(shop, 'ошибка:', str(e).splitlines()[0])
+                    left.discard(shop)
+        browser.close()
+    for shop, r in rows.items():
+        good += save(shop, r, SHOPS[shop][2])
+    return good
+
+
+if __name__ == '__main__':
+    wanted = [s for s in sys.argv[1:] if s in SHOPS] or list(SHOPS)
+    got = main(wanted)
+    log(f'обновлено магазинов: {got} из {len(wanted)}')
+    sys.exit(0 if got else 1)

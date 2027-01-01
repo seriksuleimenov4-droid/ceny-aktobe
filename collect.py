@@ -40,12 +40,17 @@ def save(shop, rows, minimum):
         log(shop, f'собрано {len(rows)}, нужно хотя бы {minimum}: старые цены оставлены')
         return False
     f = DATA / f'{shop}.json'
-    prev = {r[0]: r[2] for r in json.loads(f.read_text('utf-8'))['items']} if f.exists() else {}
+    prev = {r[0]: r for r in json.loads(f.read_text('utf-8'))['items']} if f.exists() else {}
+    day = datetime.datetime.now(datetime.timezone.utc).date()
+    today, week_ago = day.isoformat(), (day - datetime.timedelta(days=7)).isoformat()
     items = []
     for slug, name, price, old, unit, cat in rows:
         row = [slug, name, price, old if old and old > price else 0, unit, cat or '']
-        if prev.get(slug) and prev[slug] != price:
-            row.append(prev[slug])
+        was = prev.get(slug)
+        if was and was[2] != price:
+            row += [was[2], today]           # прежняя цена и день изменения
+        elif was and len(was) > 7 and was[7] >= week_ago:
+            row += was[6:8]                  # помним изменение неделю
         items.append(row)
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     f.write_text(json.dumps({'store': shop, 'updatedAt': now, 'items': items}, ensure_ascii=False, separators=(',', ':')), 'utf-8')

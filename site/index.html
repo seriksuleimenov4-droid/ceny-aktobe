@@ -73,7 +73,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 40px;font-size:14px;c
 <div class="chips" id="chips"><button data-s="anvar" aria-pressed="true">Анвар</button><button data-s="dina" aria-pressed="true">Дина</button><button data-s="magnum" aria-pressed="true">Kaspi Магнум</button><button id="only" aria-pressed="false">Только со скидкой</button><button id="drop" aria-pressed="false">Подешевели</button></div>
 <p id="cnt"></p><div id="list"></div><button id="more" hidden>Показать ещё</button>
 </div></section>
-<footer><div class="in"><p>Цены взяты с сайтов доставки shop.anvar.kz, dinamarket.kz и Kaspi Магазина (продавец Magnum, город Актобе). На полке магазина цена и наличие могут отличаться.</p><p>«Подешевели» показывает товары, у которых цена стала ниже, чем при прошлой проверке.</p></div></footer>
+<footer><div class="in"><p>Цены взяты с сайтов доставки shop.anvar.kz, dinamarket.kz и Kaspi Магазина (продавец Magnum, город Актобе). На полке магазина цена и наличие могут отличаться.</p><p>«Подешевели» показывает товары, у которых цена снизилась за последние 7 дней.</p></div></footer>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),f=n=>Math.round(n).toLocaleString('ru-RU').replace(/\s/g,'\u00a0')+'\u00a0₸';
@@ -119,7 +119,7 @@ function list(){
  const w=$('q').value.toLowerCase().replace(/ё/g,'е').split(/\s+/).filter(Boolean),g=$('grp').value,o=$('sort').value;
  const R=A.filter(x=>st.shops.has(x.s)&&(!st.only||x.pc)&&(!st.drop||x.pv>x.p)&&(g===''||(g==='food'?(w.length?x.g!=='Не продукты':!NF.has(x.g)):x.g===g))&&w.every(t=>x.l.includes(t)));
  R.sort({pc:(a,b)=>b.pc-a.pc||a.p-b.p,save:(a,b)=>(b.o?b.o-b.p:0)-(a.o?a.o-a.p:0)||a.p-b.p,cheap:(a,b)=>a.p-b.p,name:(a,b)=>a.n.localeCompare(b.n,'ru')}[o]);
- $('cnt').textContent=A.length?(R.length?'Найдено: '+R.length.toLocaleString('ru-RU'):st.drop?'С прошлой проверки ничего не подешевело.':'Ничего не найдено. Попробуйте другое слово или уберите фильтр.'):'';
+ $('cnt').textContent=A.length?(R.length?'Найдено: '+R.length.toLocaleString('ru-RU'):st.drop?'За последние 7 дней снижений цены не замечено.':'Ничего не найдено. Попробуйте другое слово или уберите фильтр.'):'';
  $('list').innerHTML=R.slice(0,lim).map(x=>`<a class="it" href="${url(x)}" target="_blank" rel="noopener"><span class="pc">${x.pc?'−'+x.pc+'%':''}</span><span><span class="nm">${esc(x.n)}</span><span class="mt">${tg(x)} · ${esc(x.g)}${x.pv&&x.pv!==x.p?` · <span class="${x.pv>x.p?'ch':''}">${x.pv>x.p?'подешевел':'подорожал'}, было ${f(x.pv)}</span>`:''}</span></span><span class="pv"><b>${f(x.p)}</b> <small>за ${esc(x.u)}</small>${x.o?`<br><s>${f(x.o)}</s>`:''}</span></a>`).join('');
  $('more').hidden=R.length<=lim;
 }

@@ -29,15 +29,13 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - id: pages
-        uses: actions/configure-pages@v5
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - run: pip install playwright==1.49.1 && playwright install --with-deps chromium
       - id: collect
         continue-on-error: true
         env:
-          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
           SHOPS: ${{ github.event_name == 'schedule' && (github.event.schedule == '23 4 * * *' && 'anvar dina magnum' || 'anvar dina') || inputs.shops || 'anvar dina' }}
         run: python collect.py $SHOPS
       - uses: actions/upload-pages-artifact@v3

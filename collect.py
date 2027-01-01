@@ -1,4 +1,5 @@
-"""Сбор цен: python collect.py anvar dina magnum
+"""Сбор цен: python collect.py auto   (или имена магазинов: anvar dina magnum)
+auto: Анвар и Дина всегда, Магнум раз в день в часы, которые просит Kaspi (4:00–8:45 UTC).
 Пишет site/data/<магазин>.json. Если собрано слишком мало, старый файл остаётся."""
 import datetime, json, os, pathlib, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
@@ -10,7 +11,7 @@ SHOPS = {  # адрес, скрипт, минимум товаров для за
     'dina': ('https://dinamarket.kz/ru/catalog/sale-products', 'hive.js', 1750),
     'magnum': ('https://kaspi.kz/shop/aktobe/c/food/', 'kaspi.js', 750),
 }
-LIMIT = int(os.environ.get('LIMIT_MIN', '75')) * 60
+LIMIT = int(os.environ.get('LIMIT_MIN', '50')) * 60
 SITE = os.environ.get('SITE_URL', '').rstrip('/')
 
 
@@ -101,8 +102,35 @@ def main(shops, prepare=None):
     return good
 
 
+def age_hours(shop):
+    f = DATA / f'{shop}.json'
+    if not f.exists():
+        return 1e6
+    t = datetime.datetime.fromisoformat(json.loads(f.read_text('utf-8'))['updatedAt'])
+    return (datetime.datetime.now(datetime.timezone.utc) - t).total_seconds() / 3600
+
+
+def output(key, value):
+    log(key, '=', value)
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as f:
+            f.write(f'{key}={value}\n')
+
+
+def pick(args, hour):
+    if 'auto' not in args:
+        return [s for s in args if s in SHOPS] or list(SHOPS)
+    return ['anvar', 'dina'] + (['magnum'] if 4 <= hour < 8 and age_hours('magnum') > 20 else [])
+
+
 if __name__ == '__main__':
-    wanted = [s for s in sys.argv[1:] if s in SHOPS] or list(SHOPS)
+    today = datetime.datetime.now(datetime.timezone.utc)
+    saved = [age_hours(s) for s in SHOPS]          # что лежит в репозитории до обновления
+    output('daily', 'true' if min(saved) > 20 else 'false')
+    pull_live()
+    wanted = pick(sys.argv[1:], today.hour)
     got = main(wanted)
     log(f'обновлено магазинов: {got} из {len(wanted)}')
+    # Магазин молчит слишком долго: нужно вмешательство человека
+    output('stale', ' '.join(s for s in SHOPS if age_hours(s) > (54 if s == 'magnum' else 12)))
     sys.exit(0 if got else 1)

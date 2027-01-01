@@ -1,49 +1,57 @@
 name: Обновить цены
 on:
   schedule:
-    - cron: '17 1,7,10,13,16,19,22 * * *'   # Анвар и Дина круглосуточно, каждые 3 часа
-    - cron: '23 4 * * *'           # все три магазина, раз в день в 9:23 по Актобе (Kaspi просит заходить с 4:00 до 8:45 UTC)
+    - cron: '17 * * * *'   # каждый час; Магнум добавляется сам раз в день утром
   workflow_dispatch:
     inputs:
       shops:
         description: Какие магазины обновить
-        default: anvar dina
+        default: auto
         type: choice
-        options: [anvar dina, anvar dina magnum]
+        options: [auto, anvar dina, anvar dina magnum]
 permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write
 concurrency:
   group: prices
   cancel-in-progress: false
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 75
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install playwright==1.49.1 && playwright install --with-deps chromium
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: { python-version: '3.x' }
+      - run: pip install -U playwright && playwright install --with-deps chromium
       - id: collect
         continue-on-error: true
         env:
-          SHOPS: ${{ github.event_name == 'schedule' && (github.event.schedule == '23 4 * * *' && 'anvar dina magnum' || 'anvar dina') || inputs.shops || 'anvar dina' }}
+          SHOPS: ${{ inputs.shops || 'auto' }}
         run: SITE_URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}" python collect.py $SHOPS
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with: { path: site }
       - id: deploy
         uses: actions/deploy-pages@v4
       - name: Сохранить цены за день (история)
-        if: steps.collect.outcome == 'success' && (github.event.schedule == '23 4 * * *' || inputs.shops == 'anvar dina magnum')
+        if: steps.collect.outcome == 'success' && steps.collect.outputs.daily == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add site/data && (git diff --cached --quiet || (git commit -m "Цены за $(date -u +%F)" && git pull --rebase && git push))
+      - name: Сообщить владельцу, если магазин давно не обновлялся
+        if: always() && steps.collect.outputs.stale != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STALE: ${{ steps.collect.outputs.stale }}
+        run: |
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "Цены не обновляются in:title" --json number --jq length)
+          [ "$n" = 0 ] && gh issue create -R "$GITHUB_REPOSITORY" --title "Цены не обновляются: $STALE" --body "Магазин давно не отдаёт цены, на сайте остались старые. Возможно, он переделал свой сайт. Журнал: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" || echo "сообщение уже есть"
       - name: Отметить неудачный сбор
         if: steps.collect.outcome != 'success'
         run: echo "::error::Цены не собрались, на сайте остались прежние" && exit 1

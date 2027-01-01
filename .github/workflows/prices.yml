@@ -34,6 +34,8 @@ jobs:
         env:
           SHOPS: ${{ inputs.shops || 'auto' }}
         run: SITE_URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}" python collect.py $SHOPS
+      - name: Взять самую новую страницу (её могли изменить во время сбора)
+        run: git fetch -q origin main && git checkout -q origin/main -- site/index.html && git reset -q
       - uses: actions/upload-pages-artifact@v4
         with: { path: site }
       - id: deploy

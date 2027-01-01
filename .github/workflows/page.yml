@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Взять с сайта последние цены
         run: |
-          for s in anvar dina magnum; do
+          for s in anvar dina magnum img-anvar img-dina img-magnum; do
             curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data/$s.json" -o new.json && python3 -m json.tool new.json /dev/null && mv new.json site/data/$s.json || echo "$s: на сайте ещё нет"
           done
       - uses: actions/upload-pages-artifact@v3

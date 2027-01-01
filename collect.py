@@ -1,7 +1,7 @@
 """Сбор цен: python collect.py auto   (или имена магазинов: anvar dina magnum)
 auto: Анвар и Дина всегда, Магнум раз в день в часы, которые просит Kaspi (4:00–8:45 UTC).
 Пишет site/data/<магазин>.json. Если собрано слишком мало, старый файл остаётся."""
-import datetime, json, os, pathlib, sys, time, urllib.request
+import base64, datetime, json, os, re, pathlib, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).parent
@@ -33,6 +33,43 @@ def pull_live():
                 f.write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')), 'utf-8')
         except Exception as e:
             log(shop, 'на сайте данных пока нет:', e)
+        try:
+            with urllib.request.urlopen(f'{SITE}/data/img-{shop}.json', timeout=30) as r:
+                d = json.load(r)
+            (DATA / f'img-{shop}.json').write_text(json.dumps(d, ensure_ascii=False, separators=(',', ':')), 'utf-8')
+        except Exception as e:
+            log(shop, 'фото на сайте пока нет:', e)
+
+
+ANVAR = re.compile(r'https://media\.shop\.anvar\.kz/([\w-]+)/300x300/([\w-]+)\.jpg$')
+ANVAR_SRC = 'https://backend.shop.anvar.kz/public/product/preview/imported/'
+SHORT = {'dina': 'https://backend.dinamarket.kz/public/', 'magnum': 'https://resources.cdn-kaspi.kz/img/m/p/'}
+
+
+def b64(t):
+    return base64.urlsafe_b64encode(t.encode()).decode().rstrip('=')
+
+
+def short(shop, url):
+    """Адрес фото без повторяющейся части; страница собирает его обратно."""
+    if shop == 'anvar':
+        m = ANVAR.match(url)
+        if m:
+            src = base64.urlsafe_b64decode(m[2] + '=' * (-len(m[2]) % 4)).decode('utf-8', 'ignore')
+            if src.startswith(ANVAR_SRC) and src.isascii() and b64(src) == m[2]:
+                return m[1] + '|' + src[len(ANVAR_SRC):]
+    elif url.startswith(SHORT[shop]):
+        return url[len(SHORT[shop]):]
+    return url
+
+
+def save_pictures(shop, rows):
+    f = DATA / f'img-{shop}.json'
+    was = json.loads(f.read_text('utf-8')) if f.exists() else {}
+    now = {r[0]: short(shop, r[6]) if len(r) > 6 and r[6] else was.get(r[0], '') for r in rows}
+    now = {k: v for k, v in now.items() if v}
+    f.write_text(json.dumps(now, ensure_ascii=False, separators=(',', ':')), 'utf-8')
+    log(shop, f'фото: {len(now)} из {len(rows)}, {f.stat().st_size // 1024} КБ')
 
 
 def save(shop, rows, minimum):
@@ -45,7 +82,7 @@ def save(shop, rows, minimum):
     day = datetime.datetime.now(datetime.timezone.utc).date()
     today, week_ago = day.isoformat(), (day - datetime.timedelta(days=7)).isoformat()
     items = []
-    for slug, name, price, old, unit, cat in rows:
+    for slug, name, price, old, unit, cat in (r[:6] for r in rows):
         row = [slug, name, price, old if old and old > price else 0, unit, cat or '']
         was = prev.get(slug)
         if was and was[2] != price:
@@ -55,6 +92,7 @@ def save(shop, rows, minimum):
         items.append(row)
     now = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     f.write_text(json.dumps({'store': shop, 'updatedAt': now, 'items': items}, ensure_ascii=False, separators=(',', ':')), 'utf-8')
+    save_pictures(shop, rows)
     log(shop, f'записано {len(items)}, со скидкой {sum(i[3] > 0 for i in items)}')
     return True
 
